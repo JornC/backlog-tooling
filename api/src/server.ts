@@ -39,6 +39,9 @@ if (existsSync(frontendDist)) {
   app.get("/static", (_req, res) => {
     res.sendFile(join(frontendDist, "static.html"));
   });
+  app.get("/rounding", (_req, res) => {
+    res.sendFile(join(frontendDist, "rounding.html"));
+  });
   app.get("/{*splat}", (_req, res) => {
     res.sendFile(join(frontendDist, "index.html"));
   });

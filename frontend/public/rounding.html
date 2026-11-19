@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Float rounding</title>
+<style>
+/* Layout: one instrument panel (ruler + readout), then two small reference panels. */
+:root {
+  --bg: #f4f5f7;
+  --panel: #ffffff;
+  --ink: #18202b;
+  --ink-2: #4a5466;
+  --ink-3: #7b8496;
+  --rule: #d8dde5;
+  --faint: #eceff3;
+  --dec: #2563c9;
+  --flt: #c43d2f;
+  --dbl: #a3abb9;
+  --font-ui: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-num: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111317; --panel: #1a1c20; --ink: #e7eaf0; --ink-2: #aab2c0; --ink-3: #7c8596;
+    --rule: #30343c; --faint: #24272d; --dec: #5b8be3; --flt: #e5695a; --dbl: #4b5262;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111317; --panel: #1a1c20; --ink: #e7eaf0; --ink-2: #aab2c0; --ink-3: #7c8596;
+  --rule: #30343c; --faint: #24272d; --dec: #5b8be3; --flt: #e5695a; --dbl: #4b5262;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: var(--bg); color: var(--ink); font-family: var(--font-ui); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 48px;
+}
+main { max-width: 900px; margin: 0 auto; display: grid; gap: 22px; }
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+header { display: grid; gap: 8px; }
+.eyebrow { margin: 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+h1 { margin: 0; font-size: clamp(24px, 4vw, 32px); line-height: 1.2; font-weight: 600; text-wrap: balance; }
+h2 { margin: 0; font-size: 17px; font-weight: 600; text-wrap: balance; }
+p { margin: 0; max-width: 68ch; }
+.lead { color: var(--ink-2); }
+.panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 18px; display: grid; gap: 14px; min-width: 0; }
+.controls { display: grid; gap: 8px; }
+.controls label { font-size: 13px; color: var(--ink-2); }
+.inputrow { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+input#val {
+  font: 500 16px var(--font-num); color: var(--ink); background: var(--bg); border: 1px solid var(--rule);
+  border-radius: 6px; padding: 8px 10px; width: min(100%, 300px);
+}
+input#val:focus-visible, .chip:focus-visible { outline: 2px solid var(--dec); outline-offset: 2px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chips span { font-size: 13px; color: var(--ink-3); margin-right: 2px; }
+.chip {
+  font: 13px var(--font-num); color: var(--ink-2); background: transparent; border: 1px solid var(--rule);
+  border-radius: 999px; padding: 3px 10px; cursor: pointer;
+}
+.chip:hover { color: var(--ink); border-color: var(--ink-3); }
+.chip[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); }
+.err { color: var(--flt); font-size: 13px; }
+#ruler { width: 100%; min-width: 0; }
+#ruler svg, #hist svg { display: block; width: 100%; height: auto; overflow: visible; }
+svg text { font-family: var(--font-num); font-size: 12px; fill: var(--ink-2); }
+svg .title { font-family: var(--font-ui); font-size: 11px; letter-spacing: .07em; fill: var(--ink-3); }
+svg .strong { fill: var(--ink); font-weight: 500; }
+.readout { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+.cell { background: var(--panel); padding: 10px 12px; display: grid; gap: 2px; min-width: 0; }
+.cell .k { font-size: 12px; color: var(--ink-3); display: flex; align-items: center; gap: 6px; }
+.cell .v { font: 500 15px var(--font-num); overflow-wrap: anywhere; }
+.sw { width: 10px; height: 10px; border-radius: 2px; flex: none; }
+.sw.dec { background: var(--dec); } .sw.flt { background: var(--flt); }
+.verdict { justify-self: start; font: 500 13px var(--font-ui); padding: 2px 9px; border-radius: 999px; border: 1px solid currentColor; }
+.verdict.same { color: var(--ink-2); } .verdict.off { color: var(--flt); }
+.bits { display: grid; gap: 10px; }
+.bitrow { display: grid; gap: 4px; min-width: 0; }
+.bitrow .k { font-size: 13px; color: var(--ink-2); }
+.bitstr { font: 13px var(--font-num); word-break: break-all; line-height: 1.7; }
+.b-sign { color: var(--ink-3); } .b-exp { color: var(--ink-2); } .b-man { color: var(--ink); font-weight: 500; } .b-drop { color: var(--ink-3); text-decoration: line-through; text-decoration-color: var(--rule); }
+.bitstr .gap { display: inline-block; width: .6em; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--ink-3); }
+.steps { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; font-size: 14px; }
+.steps dt { color: var(--ink-2); } .steps dd { margin: 0; overflow-wrap: anywhere; }
+details { font-size: 13px; color: var(--ink-2); }
+details summary { cursor: pointer; }
+table { border-collapse: collapse; margin-top: 8px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 3px 12px 3px 0; border-bottom: 1px solid var(--faint); }
+th { font-weight: 500; color: var(--ink-3); }
+.note { font-size: 13px; color: var(--ink-3); }
+@media (max-width: 640px) { .readout { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: no-preference) { .chip { transition: border-color .15s, color .15s; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Why a float shows 3.2711222</h1>
+    <p class="lead">Take the value 3.27112230739382. Rounded to 8 digits, that is 3.2711223. Put it in a float, and it shows 3.2711222. A float can only stop on its own marks, and those marks don't line up with decimal digits. The nearest mark prints as 3.2711222.</p>
+  </header>
+
+  <section class="panel" aria-label="Number line">
+    <div class="controls">
+      <label for="val">Value. The black line on the ruler is this value.</label>
+      <div class="inputrow">
+        <input id="val" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="3.27112230739382">
+      </div>
+      <div class="chips" id="chips"><span>Examples:</span></div>
+      <div class="err" id="err" hidden></div>
+    </div>
+    <div id="ruler"></div>
+    <div class="readout">
+      <div class="cell"><div class="k"><i class="sw dec"></i><span id="k-round">Normal rounding</span></div><div class="v" id="o-round"></div></div>
+      <div class="cell"><div class="k"><i class="sw flt"></i>Nearest float holds</div><div class="v" id="o-float"></div></div>
+      <div class="cell"><div class="k">Float prints as</div><div class="v" id="o-print"></div></div>
+      <div class="cell"><div class="k">Float vs normal rounding</div><div class="verdict" id="o-verdict"></div></div>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Bits">
+    <h2>The same value, bit by bit</h2>
+    <div class="bits">
+      <div class="bitrow"><div class="k">Float, 32 bits</div><div class="bitstr" id="bits-f"></div></div>
+      <div class="bitrow"><div class="k">Double, 64 bits</div><div class="bitstr" id="bits-d"></div></div>
+      <div class="legend"><span class="b-sign">sign</span><span class="b-exp">exponent</span><span class="b-man">digits (mantissa)</span><span class="b-drop">digits the float drops</span></div>
+    </div>
+    <p id="bits-note"></p>
+    <dl class="steps">
+      <dt>Float marks here</dt><dd class="num" id="step-f"></dd>
+      <dt>Double marks here</dt><dd class="num" id="step-d"></dd>
+    </dl>
+    <p class="note">A float keeps 24 binary digits (23 stored plus 1 implied), about 7 decimal digits. A double keeps 53, about 15 to 16. Any 15-digit decimal comes back unchanged through a double, so 15 digits is a safe place to cut one.</p>
+  </section>
+
+  <section class="panel" aria-label="Last digit offsets">
+    <h2>How far off the last digit gets</h2>
+    <p class="lead">134 calculation results, each read through a float and read in full. For each one: what the float prints, compared with the full value rounded to the same number of digits. The float marks sit 0.2 to 9 last-digit steps apart, depending on the value, so the last digit can be off by more than one.</p>
+    <div id="hist"></div>
+    <details>
+      <summary>Show as a table</summary>
+      <table id="hist-table"><thead><tr><th>Float's last digit vs normal rounding</th><th>Results</th></tr></thead><tbody></tbody></table>
+    </details>
+  </section>
+</main>
+
+<script>
+(() => {
+  const EXAMPLES = [
+    { v: "3.27112230739382", old: "3.2711222" },
+    { v: "1.26813372255174", old: "1.2681338" },
+    { v: "0.567694339622642", old: "0.56769437" },
+    { v: "0.00440165280390748", old: "0.0044016526" },
+    { v: "0.0338577671816863", old: "0.033857767" }
+  ];
+  const HIST = [[-2, 6], [-1, 21], [0, 74], [1, 24], [2, 6], [3, 3]];
+  const SVGNS = "http://www.w3.org/2000/svg";
+  const dv = new DataView(new ArrayBuffer(8));
+  const bits32 = f => { dv.setFloat32(0, f); return dv.getUint32(0); };
+  const fromBits32 = b => { dv.setUint32(0, b >>> 0); return dv.getFloat32(0); };
+  const bits64 = x => { dv.setFloat64(0, x); let s = ""; for (let i = 0; i < 8; i++) s += dv.getUint8(i).toString(2).padStart(8, "0"); return s; };
+
+  function plain(s) {
+    s = String(s);
+    if (!/e/i.test(s)) return s;
+    const [m, e] = s.toLowerCase().split("e");
+    const neg = m.startsWith("-");
+    const body = neg ? m.slice(1) : m;
+    const dot = body.indexOf(".");
+    const digits = body.replace(".", "");
+    const intLen = (dot < 0 ? body.length : dot) + parseInt(e, 10);
+    let out;
+    if (intLen <= 0) out = "0." + "0".repeat(-intLen) + digits;
+    else if (intLen >= digits.length) out = digits + "0".repeat(intLen - digits.length);
+    else out = digits.slice(0, intLen) + "." + digits.slice(intLen);
+    return (neg ? "-" : "") + out;
+  }
+  function shortest32(f) {
+    for (let d = 1; d <= 9; d++) {
+      const s = f.toPrecision(d);
+      if (Math.fround(Number(s)) === f) return { str: plain(s), d };
+    }
+    return { str: plain(f.toPrecision(9)), d: 9 };
+  }
+  function fixedAt(x, k) {
+    if (k < 0) return x.toFixed(Math.min(100, -k));
+    const u = Math.pow(10, k);
+    return String(Math.round(x / u) * u);
+  }
+  const fmtStep = n => plain(n.toPrecision(3));
+  const el = (name, attrs, parent, text) => {
+    const n = document.createElementNS(SVGNS, name);
+    for (const a in attrs) n.setAttribute(a, attrs[a]);
+    if (text != null) n.textContent = text;
+    if (parent) parent.appendChild(n);
+    return n;
+  };
+
+  const $ = id => document.getElementById(id);
+  const input = $("val");
+  const chips = $("chips");
+  EXAMPLES.forEach(ex => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = ex.v; b.dataset.v = ex.v;
+    b.title = "Through a float: " + ex.old;
+    b.addEventListener("click", () => { input.value = ex.v; update(); });
+    chips.appendChild(b);
+  });
+
+  let state = null;
+
+  function analyse(x) {
+    const f = Math.fround(x);
+    const up = fromBits32(bits32(f) + 1);
+    const down = fromBits32(bits32(f) - 1);
+    const ulp = up - f;
+    const pr = shortest32(f);
+    const e10 = parseInt(Number(pr.str).toExponential(pr.d - 1).split("e")[1], 10);
+    const k = e10 - pr.d + 1;
+    const unit = Math.pow(10, k);
+    const roundStr = fixedAt(x, k);
+    const diff = Math.round((Number(pr.str) - Number(roundStr)) / unit);
+    return { x, f, up, down, ulp, pr, k, unit, roundStr, diff };
+  }
+
+  function update() {
+    const raw = input.value.trim().replace(",", ".");
+    const x = Number(raw);
+    const err = $("err");
+    chips.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", String(c.dataset.v === raw)));
+    if (raw === "" || !isFinite(x) || x < 1e-30 || x > 1e30) {
+      err.textContent = "Enter a positive number between 1e-30 and 1e30, for example 3.27112230739382.";
+      err.hidden = false;
+      return;
+    }
+    err.hidden = true;
+    state = analyse(x);
+    drawRuler();
+    fillReadout();
+    fillBits();
+  }
+
+  function fillReadout() {
+    const s = state;
+    $("k-round").textContent = "Normal rounding, " + s.pr.d + " digits";
+    $("o-round").textContent = s.roundStr;
+    $("o-float").textContent = plain(s.f.toPrecision(16)) + "…";
+    $("o-print").textContent = s.pr.str;
+    const v = $("o-verdict");
+    if (s.diff === 0) { v.textContent = "same"; v.className = "verdict same"; }
+    else {
+      const n = Math.abs(s.diff);
+      v.textContent = n + " " + (s.diff < 0 ? "lower" : "higher") + " in the last digit";
+      v.className = "verdict off";
+    }
+  }
+
+  function fillBits() {
+    const s = state;
+    const fb = bits32(s.f).toString(2).padStart(32, "0");
+    const db = bits64(s.x);
+    $("bits-f").innerHTML =
+      '<span class="b-sign">' + fb[0] + '</span><span class="gap"></span>' +
+      '<span class="b-exp">' + fb.slice(1, 9) + '</span><span class="gap"></span>' +
+      '<span class="b-man">' + fb.slice(9) + '</span>';
+    $("bits-d").innerHTML =
+      '<span class="b-sign">' + db[0] + '</span><span class="gap"></span>' +
+      '<span class="b-exp">' + db.slice(1, 12) + '</span><span class="gap"></span>' +
+      '<span class="b-man">' + db.slice(12, 35) + '</span><span class="b-drop">' + db.slice(35) + '</span>';
+    const dir = s.f < s.x ? "down" : s.f > s.x ? "up" : "not at all";
+    $("bits-note").textContent = "The float keeps the first 23 digits of the double and rounds at that point, in binary. Here it rounds " + dir +
+      ". Where that lands in decimal is an accident of the binary grid, which is why the last decimal digit can come out lower or higher.";
+    const dExp = parseInt(db.slice(1, 12), 2) - 1023;
+    const ulpD = Math.pow(2, dExp - 52);
+    $("step-f").textContent = "every " + fmtStep(s.ulp);
+    $("step-d").textContent = "every " + fmtStep(ulpD) + ", about 537 million per float step";
+  }
+
+  function drawRuler() {
+    const s = state;
+    const host = $("ruler");
+    const w = Math.max(300, Math.round(host.clientWidth || 600));
+    const narrow = w < 560;
+    const pad = 12;
+    const H = 292;
+    const W = Math.max((narrow ? 1.9 : 3.2) * s.ulp, 1.6 * s.unit);
+    const lo = s.x - W;
+    const px = v => pad + (v - lo) / (2 * W) * (w - 2 * pad);
+    const clampX = (cx, half) => Math.min(Math.max(cx, pad + half), w - pad - half);
+    const charW = 7.3;
+
+    const svg = el("svg", { viewBox: `0 0 ${w} ${H}`, width: w, height: H, role: "img",
+      "aria-label": `Number line: value ${s.x}, decimal marks every ${plain(String(s.unit))}, float marks every ${fmtStep(s.ulp)}. The float snaps to ${s.pr.str}.` });
+    const defs = el("defs", {}, svg);
+    [["ah-dec", "var(--dec)"], ["ah-flt", "var(--flt)"]].forEach(([id, c]) => {
+      const m = el("marker", { id, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, defs);
+      el("path", { d: "M0,0 L10,5 L0,10 z", style: `fill:${c}` }, m);
+    });
+
+    const yA = 66, yB = 170;
+    const xm = px(s.x);
+    const stepTxt = plain(String(s.unit));
+    const sideText = (right, t, y, cls) => {
+      const len = t.length * charW;
+      if (right && xm + 8 + len > w - pad) right = false;
+      else if (!right && xm - 8 - len < pad) right = true;
+      el("text", { x: right ? xm + 8 : xm - 8, y, "text-anchor": right ? "start" : "end", class: cls }, svg, t);
+    };
+
+    // Row A: decimal marks
+    el("text", { x: pad, y: 18, class: "title" }, svg, "DECIMAL MARKS · 1 STEP = " + stepTxt);
+    el("line", { x1: pad, x2: w - pad, y1: yA, y2: yA, style: "stroke:var(--rule);stroke-width:1" }, svg);
+    const kS = Math.ceil((s.x - W) / s.unit), kE = Math.floor((s.x + W) / s.unit);
+    const labels = [];
+    for (let kk = kS; kk <= kE; kk++) labels.push(fixedAt(kk * s.unit, s.k));
+    let pre = 0;
+    if (labels.length > 1) {
+      const a = labels[0], b = labels[labels.length - 1];
+      while (pre < a.length && a[pre] === b[pre]) pre++;
+    }
+    const spacing = s.unit / (2 * W) * (w - 2 * pad);
+    const every = [1, 2, 5, 10, 20].find(e => spacing * e >= 28) || 50;
+    const target = Number(s.roundStr);
+    for (let kk = kS, i = 0; kk <= kE; kk++, i++) {
+      const v = kk * s.unit;
+      const X = px(v);
+      const isT = Math.abs(v - target) < s.unit / 2;
+      el("line", { x1: X, x2: X, y1: isT ? yA - 18 : yA - 10, y2: yA, style: `stroke:var(--dec);stroke-width:${isT ? 2.5 : 1.25}` }, svg);
+      if (kk % every === 0 && X > pad + 10 && X < w - pad - 10) {
+        const lab = labels[i];
+        const keep = Math.max(2, lab.length - pre);
+        const shown = (pre > 0 ? "…" : "") + lab.slice(lab.length - keep);
+        el("text", { x: X, y: yA - 22, "text-anchor": "middle", class: isT ? "strong" : "" }, svg, shown);
+      }
+    }
+    const xT = px(target);
+    if (Math.abs(xT - xm) > 8) {
+      el("line", { x1: xm, x2: xT, y1: yA + 14, y2: yA + 14, "marker-end": "url(#ah-dec)", style: "stroke:var(--dec);stroke-width:2" }, svg);
+    }
+    sideText(xT >= xm, "rounds to " + s.roundStr, yA + 34, "");
+
+    // Row B: float marks
+    el("text", { x: pad, y: 116, class: "title" }, svg, narrow ? "FLOAT MARKS" : "FLOAT MARKS · WHAT A FLOAT CAN HOLD");
+    el("line", { x1: pad, x2: w - pad, y1: yB, y2: yB, style: "stroke:var(--rule);stroke-width:1" }, svg);
+    const marks = [s.f];
+    let g = s.f, n = 0;
+    while (n++ < 90) { g = fromBits32(bits32(g) - 1); if (g < s.x - W) break; marks.unshift(g); }
+    g = s.f; n = 0;
+    while (n++ < 90) { g = fromBits32(bits32(g) + 1); if (g > s.x + W) break; marks.push(g); }
+    const fSpacing = s.ulp / (2 * W) * (w - 2 * pad);
+    const dense = fSpacing < 5;
+    if (dense) {
+      el("rect", { x: pad, y: yB - 8, width: w - 2 * pad, height: 16, style: "fill:var(--flt);opacity:.25" }, svg);
+    }
+    const labW = s.pr.str.length * charW + 14;
+    const labelAll = fSpacing >= labW;
+    marks.forEach(v => {
+      const X = px(v);
+      const isS = v === s.f;
+      if (!dense || isS) {
+        const ln = el("line", { x1: X, x2: X, y1: yB - (isS ? 16 : 11), y2: yB + (isS ? 16 : 11), style: `stroke:var(--flt);stroke-width:${isS ? 3 : 2};stroke-linecap:round` }, svg);
+        el("title", {}, ln, "Float mark, exact value " + plain(v.toPrecision(17)));
+      }
+      if ((labelAll || isS) && X > pad + labW / 2 - 6 && X < w - pad - labW / 2 + 6) {
+        el("text", { x: X, y: yB + 34, "text-anchor": "middle", class: isS ? "strong" : "" }, svg, shortest32(v).str);
+      }
+    });
+    if (!labelAll) {
+      const X = px(s.f);
+      el("text", { x: clampX(X, labW / 2), y: yB + 34, "text-anchor": "middle", class: "strong" }, svg, s.pr.str);
+    }
+    const xf = px(s.f);
+    const other = s.f <= s.x ? s.up : s.down;
+    const xo = px(other);
+    const dSnap = Math.abs(s.x - s.f) / s.unit;
+    const dOther = Math.abs(other - s.x) / s.unit;
+    if (Math.abs(xf - xm) > 8) {
+      el("line", { x1: xm, x2: xf, y1: yB - 24, y2: yB - 24, "marker-end": "url(#ah-flt)", style: "stroke:var(--flt);stroke-width:2" }, svg);
+    }
+    if (!dense && xo > pad && xo < w - pad) {
+      el("line", { x1: xm, x2: xo, y1: yB - 24, y2: yB - 24, style: "stroke:var(--ink-3);stroke-width:1.25;stroke-dasharray:3 3" }, svg);
+      sideText(xo >= xm, dOther.toFixed(2) + " steps", yB - 32, "");
+    }
+    sideText(xf > xm, dSnap.toFixed(2) + " steps", yB - 32, "strong");
+
+    // Stored value marker
+    el("line", { x1: xm, x2: xm, y1: yA - 14, y2: yB + 16, style: "stroke:var(--ink);stroke-width:1.5" }, svg);
+    el("circle", { cx: xm, cy: yA, r: 3.5, style: "fill:var(--ink)" }, svg);
+    el("circle", { cx: xm, cy: yB, r: 3.5, style: "fill:var(--ink)" }, svg);
+    const storedStr = plain(String(Number(s.x.toPrecision(15))));
+    const tS = "value " + storedStr;
+    el("text", { x: clampX(xm, tS.length * charW / 2), y: yB + 58, "text-anchor": "middle", class: "strong" }, svg, tS);
+
+    // Row C: double marks
+    el("text", { x: pad, y: H - 26, class: "title" }, svg, "DOUBLE MARKS · TOO CLOSE TOGETHER TO DRAW");
+    el("rect", { x: pad, y: H - 16, width: w - 2 * pad, height: 6, rx: 3, style: "fill:var(--dbl)" }, svg);
+
+    host.replaceChildren(svg);
+  }
+
+  function drawHist() {
+    const host = $("hist");
+    const w = Math.max(300, Math.round(host.clientWidth || 600));
+    const H = 210, top = 22, bottom = 44, left = 8, right = 8;
+    const svg = el("svg", { viewBox: `0 0 ${w} ${H}`, width: w, height: H, role: "img",
+      "aria-label": "Histogram: " + HIST.map(([d, c]) => `${d === 0 ? "same" : (d > 0 ? "+" : "") + d}: ${c}`).join(", ") });
+    const plotH = H - top - bottom;
+    const max = 80;
+    const slot = (w - left - right) / HIST.length;
+    const bw = Math.min(56, slot * 0.62);
+    [0, 25, 50, 75].forEach(t => {
+      const y = top + plotH - t / max * plotH;
+      el("line", { x1: left, x2: w - right, y1: y, y2: y, style: `stroke:var(${t === 0 ? "--rule" : "--faint"});stroke-width:1` }, svg);
+    });
+    HIST.forEach(([d, c], i) => {
+      const cx = left + slot * i + slot / 2;
+      const h = c / max * plotH;
+      const x0 = cx - bw / 2, y0 = top + plotH - h, r = Math.min(4, h, bw / 2);
+      const p = `M${x0},${top + plotH} V${y0 + r} Q${x0},${y0} ${x0 + r},${y0} H${x0 + bw - r} Q${x0 + bw},${y0} ${x0 + bw},${y0 + r} V${top + plotH} Z`;
+      const g = el("g", {}, svg);
+      el("title", {}, g, `${c} results ${d === 0 ? "matched normal rounding" : `${Math.abs(d)} ${d < 0 ? "lower" : "higher"} in the last digit`}`);
+      el("rect", { x: cx - slot / 2, y: top, width: slot, height: plotH, style: "fill:transparent" }, g);
+      el("path", { d: p, style: `fill:var(${d === 0 ? "--ink-3" : "--flt"})` }, g);
+      el("text", { x: cx, y: y0 - 6, "text-anchor": "middle", class: "strong" }, g, String(c));
+      el("text", { x: cx, y: top + plotH + 18, "text-anchor": "middle" }, svg, d === 0 ? "same" : (d > 0 ? "+" : "−") + Math.abs(d));
+    });
+    el("text", { x: w / 2, y: H - 4, "text-anchor": "middle", class: "title" }, svg, "FLOAT'S LAST DIGIT MINUS NORMAL ROUNDING");
+    host.replaceChildren(svg);
+  }
+
+  const tbody = document.querySelector("#hist-table tbody");
+  HIST.forEach(([d, c]) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${d === 0 ? "same" : (d > 0 ? "+" : "−") + Math.abs(d)}</td><td>${c}</td>`;
+    tbody.appendChild(tr);
+  });
+
+  input.addEventListener("input", update);
+  let raf = 0;
+  const ro = new ResizeObserver(() => {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => { if (state) drawRuler(); drawHist(); });
+  });
+  ro.observe($("ruler"));
+  update();
+  drawHist();
+})();
+</script>
+</body>
+</html>
