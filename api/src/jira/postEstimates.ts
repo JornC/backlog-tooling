@@ -213,15 +213,13 @@ export async function postEstimatesToJira(
       }
 
       // Story Points = dev SP + test SP (needs both)
-      if (devSp !== null && testSp !== null) {
+      if (testSp !== null) {
         if (existingSp !== null && existingSp !== undefined) {
           result.skippedReasons.push("sp_field_exists");
         } else {
           fieldsToUpdate[fieldIds.sp] = devSp + testSp;
           result.spPosted = devSp + testSp;
         }
-      } else if (devSp === null) {
-        result.skippedReasons.push("tie_in_dev");
       }
 
       if (Object.keys(fieldsToUpdate).length > 0) {

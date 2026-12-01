@@ -3,6 +3,7 @@ import { ActionType, RoomStateManager, RoomStateFragment } from "../data/roomSta
 import { ScratchboardState } from "../data/scratchboardmanager";
 import { JiraItemResult } from "../jira/postEstimates";
 import { JiraCommentResult } from "../jira/postComments";
+import { JIRA_BASE } from "../jira/jiraClient";
 
 interface ScheduleItem {
   title: string;
@@ -10,6 +11,24 @@ interface ScheduleItem {
   description?: string;
   groupTitle?: string;
   locked?: boolean;
+  noVote?: boolean;
+}
+
+function isJiraItem(item: ScheduleItem): boolean {
+  return item.code.startsWith("aer-");
+}
+
+function jiraUrl(item: ScheduleItem): string {
+  return `${JIRA_BASE}/browse/${encodeURIComponent(item.title)}`;
+}
+
+// The first description line of a JIRA item is its JIRA summary.
+function jiraSummary(item: ScheduleItem): string | undefined {
+  return isJiraItem(item) ? item.description?.split("\n")[0] : undefined;
+}
+
+function participantNames(roster: Map<string, string>): string[] {
+  return [...new Set([...roster.values()].map((name) => name.trim()))];
 }
 
 function isDefaultSchedule(
@@ -62,7 +81,7 @@ function formatJiraResult(result: JiraItemResult): string {
   } else if (result.skippedReasons.includes("tie_in_test")) {
     lines.push("SP Estimate: skipped (tie)");
   } else if (result.skippedReasons.includes("no_test_votes")) {
-    lines.push("SP Estimate: skipped (no test votes)");
+    lines.push("SP Estimate: not posted (0sp test)");
   }
 
   // Story points (dev + test)
@@ -70,8 +89,6 @@ function formatJiraResult(result: JiraItemResult): string {
     lines.push(`SP: posted ${result.spPosted}sp (${result.devSp} dev + ${result.testSp} test)`);
   } else if (result.skippedReasons.includes("sp_field_exists")) {
     lines.push("SP: skipped (already set)");
-  } else if (result.skippedReasons.includes("tie_in_dev")) {
-    lines.push("SP: skipped (tie in dev)");
   } else if (result.skippedReasons.includes("tie_in_test")) {
     lines.push("SP: skipped (tie in test)");
   }
@@ -84,10 +101,7 @@ function formatJiraResult(result: JiraItemResult): string {
 
   if (lines.length === 0) {
     if (result.skippedReasons.includes("no_dev_estimates")) {
-      return "  JIRA: skipped (no dev estimates)";
-    }
-    if (result.skippedReasons.includes("no_estimates")) {
-      return "  JIRA: skipped (no estimates)";
+      return "  JIRA: skipped (no dev consensus)";
     }
     return "  JIRA: skipped";
   }
@@ -106,7 +120,7 @@ export function composeSessionSummary(
   commentResults?: JiraCommentResult[],
 ): string {
   const date = new Date().toISOString().slice(0, 10);
-  const participants = [...new Set(roster.values())];
+  const participants = participantNames(roster);
 
   const lines: string[] = [];
   lines.push(`Backlog Session Summary - ${date}`);
@@ -121,7 +135,11 @@ export function composeSessionSummary(
     const locked = lockedRooms.has(item.code);
     lines.push("");
     const lockedByName = lockedBy.get(item.code);
-    lines.push(`${item.title}${locked ? " [LOCKED]" : ""}`);
+    const summary = jiraSummary(item);
+    lines.push(`${item.title}${summary ? ` ${summary}` : ""}${locked ? " [LOCKED]" : ""}`);
+    if (isJiraItem(item)) {
+      lines.push(`  ${jiraUrl(item)}`);
+    }
 
     if (locked) {
       if (lockedByName) {
@@ -134,17 +152,17 @@ export function composeSessionSummary(
     const room = roomStateManager.getRoomState(item.code);
     const devEstimates = formatEstimates(room, ActionType.POKER_DEV_ESTIMATE);
     const testEstimates = formatEstimates(room, ActionType.POKER_TEST_ESTIMATE);
-    if (locked || devEstimates !== "None" || testEstimates !== "None") {
+    if (!item.noVote && (locked || devEstimates !== "None" || testEstimates !== "None")) {
       lines.push(`  Dev estimates: ${devEstimates}`);
       lines.push(`  Test estimates: ${testEstimates}`);
     }
 
     const scratch = scratchboard.get(item.code);
     if (scratch && scratch.text) {
-      lines.push(`  Scratchboard: ${scratch.text}`);
+      lines.push(`  Scratchboard: ${scratch.text.replace(/\n/g, "\n    ")}`);
     }
 
-    if (item.code.startsWith("aer-")) {
+    if (isJiraItem(item)) {
       const jiraResult = jiraResults?.find((r) => r.jiraKey === item.title);
       if (jiraResult) {
         lines.push(formatJiraResult(jiraResult));
@@ -210,9 +228,6 @@ function collectItemNotes(
     if (jiraResult.skippedReasons.includes("no_dev_estimates")) {
       notes.push({ level: "warn", text: "No dev estimate consensus - nothing posted, estimate manually" });
     }
-    if (jiraResult.skippedReasons.includes("tie_in_dev")) {
-      notes.push({ level: "warn", text: "Tie in dev votes - story points not posted, estimate manually" });
-    }
     if (jiraResult.skippedReasons.includes("tie_in_test")) {
       notes.push({ level: "warn", text: "Tie in test votes - test estimate not posted, check manually" });
     }
@@ -250,12 +265,28 @@ function collectItemNotes(
   return notes;
 }
 
-function renderBadge(level: WarningLevel): string {
+function renderBadge(level: WarningLevel, label = LEVEL_STYLES[level].label): string {
   const s = LEVEL_STYLES[level];
   return (
     `<span style="display:inline-block;padding:2px 8px;border-radius:3px;font-size:11px;` +
     `font-weight:700;letter-spacing:0.4px;color:${s.text};background:${s.bg};` +
-    `border:1px solid ${s.border};white-space:nowrap;">${s.label}</span>`
+    `border:1px solid ${s.border};white-space:nowrap;">${label}</span>`
+  );
+}
+
+function renderItemTitle(item: ScheduleItem): string {
+  const titleStyle = "font-size:16px;font-weight:700;";
+  if (!isJiraItem(item)) {
+    return `<span style="${titleStyle}color:#1c2530;">${escapeHtml(item.title)}</span>`;
+  }
+  const summary = jiraSummary(item);
+  return (
+    `<a href="${escapeHtml(jiraUrl(item))}" style="text-decoration:none;">` +
+    `<span style="${titleStyle}color:#1a5fb4;">${escapeHtml(item.title)}</span>` +
+    (summary
+      ? `<span style="font-size:15px;color:#1c2530;">&nbsp; ${escapeHtml(summary)}</span>`
+      : "") +
+    `</a>`
   );
 }
 
@@ -281,15 +312,15 @@ export function composeSessionSummaryHtml(
   commentResults?: JiraCommentResult[],
 ): string {
   const date = new Date().toISOString().slice(0, 10);
-  const participants = [...new Set(roster.values())];
+  const participants = participantNames(roster);
 
   // First pass: gather notes per item so we can build an "attention" banner.
   const itemsWithNotes = schedule.map((item) => {
     const locked = lockedRooms.has(item.code);
-    const jiraResult = item.code.startsWith("aer-")
+    const jiraResult = isJiraItem(item)
       ? jiraResults?.find((r) => r.jiraKey === item.title)
       : undefined;
-    const commentResult = item.code.startsWith("aer-")
+    const commentResult = isJiraItem(item)
       ? commentResults?.find((r) => r.jiraKey === item.title)
       : undefined;
     const notes = collectItemNotes(locked, jiraResult, commentResult);
@@ -346,7 +377,10 @@ export function composeSessionSummaryHtml(
               .map((n) => escapeHtml(n.text))
               .join("; ");
             const color = LEVEL_STYLES[worst as WarningLevel].text;
-            return `<li style="margin-bottom:4px;color:${color};"><strong>${escapeHtml(e.item.title)}</strong>: ${reasons}</li>`;
+            const name = isJiraItem(e.item)
+              ? `<a href="${escapeHtml(jiraUrl(e.item))}" style="color:${color};">${escapeHtml(e.item.title)}</a>`
+              : escapeHtml(e.item.title);
+            return `<li style="margin-bottom:4px;color:${color};"><strong>${name}</strong>: ${reasons}</li>`;
           })
           .join("") +
         `</ul></div>`,
@@ -373,12 +407,11 @@ export function composeSessionSummaryHtml(
 
     // Title row with lock badge
     parts.push(
-      `<div style="display:flex;justify-content:space-between;align-items:baseline;">` +
-        `<span style="font-size:16px;font-weight:700;color:#1c2530;">${escapeHtml(item.title)}</span>` +
-        (locked
-          ? renderBadge("ok").replace(">OK<", ">LOCKED<")
-          : renderBadge("warn").replace(">NEEDS CHECK<", ">NOT LOCKED<")) +
-        `</div>`,
+      `<table role="presentation" style="width:100%;border-collapse:collapse;"><tr>` +
+        `<td style="padding:0;vertical-align:top;">${renderItemTitle(item)}</td>` +
+        `<td style="padding:2px 0 0 12px;vertical-align:top;text-align:right;white-space:nowrap;">` +
+        (locked ? renderBadge("ok", "LOCKED") : renderBadge("warn", "NOT LOCKED")) +
+        `</td></tr></table>`,
     );
 
     if (locked && lockedByName) {
@@ -388,7 +421,7 @@ export function composeSessionSummaryHtml(
     }
 
     // Estimates
-    if (locked || devEstimates !== "None" || testEstimates !== "None") {
+    if (!item.noVote && (locked || devEstimates !== "None" || testEstimates !== "None")) {
       parts.push(
         `<table role="presentation" style="width:100%;margin-top:12px;border-collapse:collapse;">` +
           `<tr>` +
