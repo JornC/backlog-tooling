@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Advancements</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'Georgia', serif; background: #0a0a0a; color: #e8e8e8; line-height: 1.5; }
+  #slide-indicator { position: fixed; top: 2rem; left: 2.5rem; font-family: monospace; font-size: 1rem; color: #666; z-index: 100; }
+  #slide-indicator a { color: inherit; text-decoration: none; transition: color 0.2s; }
+  #slide-indicator a:hover { color: #f0c040; }
+  #slide-indicator .current { color: #f0c040; font-weight: 700; }
+  .slide { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center;
+    padding: 5rem 4rem 4rem; border-bottom: 1px solid #222; position: relative; text-align: center; }
+  .slide-number { position: absolute; top: 2rem; right: 3rem; font-size: 0.85rem; color: #444; font-family: monospace; }
+  h1 { font-size: 6rem; font-weight: 300; letter-spacing: -0.03em; margin-bottom: 0.5rem; color: #fff; }
+  h2 { font-size: 3rem; font-weight: 300; margin-bottom: 0.6rem; color: #fff; letter-spacing: -0.02em; }
+  h3 { font-size: 1.05rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: #aaa; margin-bottom: 0.4rem; }
+  .kicker { font-family: system-ui, sans-serif; font-size: 0.85rem; letter-spacing: 0.14em; text-transform: uppercase; color: #f0c040; margin-bottom: 0.6rem; }
+  .subtitle { font-size: 1.4rem; color: #777; font-style: italic; letter-spacing: 0.05em; }
+  .lede { font-size: 1.25rem; color: #999; max-width: 54rem; margin-bottom: 1.6rem; }
+  .big { font-size: 2rem; max-width: 52rem; margin-bottom: 0.8rem; color: #ddd; }
+  .med { font-size: 1.35rem; max-width: 52rem; margin-bottom: 0.5rem; color: #bbb; }
+  .sm { font-size: 1.05rem; max-width: 60rem; color: #888; }
+  .note { font-size: 1rem; color: #777; max-width: 62rem; margin-top: 1.2rem; }
+  .good { color: #5cdb95; }
+  .wide { width: min(1200px, 100%); min-width: 0; }
+  .chart { width: 100%; min-height: 100px; overflow: hidden; }
+  .legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.6rem; justify-content: center; font-size: 0.95rem; color: #aaa; margin: 0.2rem 0 0.8rem; font-family: system-ui, sans-serif; }
+  .legend span { display: inline-flex; align-items: center; gap: 0.45rem; }
+  .legend .sw { flex-shrink: 0; }
+  .sw { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+  .sw.band { width: 18px; height: 12px; border-radius: 2px; }
+  .sw.ln { width: 22px; height: 0; border-radius: 0; border-top: 2px solid; }
+  .sw.ln.dash { border-top-style: dashed; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.6rem 2.4rem; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.2rem 1.6rem; }
+  .panel { text-align: left; }
+  .panel h3 { margin-left: 0.2rem; font-size: 0.9rem; }
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; text-align: left; }
+  .card { background: #141414; border: 1px solid #2a2a2a; border-radius: 8px; padding: 1.1rem 1.3rem; display: flex; flex-direction: column; }
+  .card .where { font-family: system-ui, sans-serif; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: #777; margin-bottom: 0.35rem; }
+  .card h4 { font-size: 1.22rem; font-weight: 400; color: #fff; margin-bottom: 0.4rem; line-height: 1.3; }
+  .card p { font-size: 0.98rem; color: #aaa; margin-bottom: 0.5rem; }
+  .viz { margin: 0.2rem 0 0.7rem; min-height: 40px; }
+  .viz svg { display: block; }
+  .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; margin-bottom: 0.3rem; font-family: system-ui, sans-serif; font-size: 0.74rem; }
+  .chips.row { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); align-items: start; }
+  .chips.row > div { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  .chips .k { padding-top: 0.15rem; color: #666; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.66rem; }
+  .ch { border: 1px solid #333; border-radius: 10px; padding: 0.05rem 0.5rem; color: #777; white-space: nowrap; }
+  .ch.old { text-decoration: line-through; text-decoration-color: #555; }
+  .ch.new { border-color: #2f6b57; background: #10201a; color: #cfe9df; }
+  .ch.ver { border-color: #2f6b57; background: #10201a; color: #cfe9df; }
+  .ch.ver s { color: #777; text-decoration-color: #555; margin-right: 0.2rem; }
+  .card .fact { font-family: system-ui, sans-serif; font-size: 0.85rem; color: #f0c040; letter-spacing: 0.02em; margin-top: auto; margin-bottom: 0; }
+  .funnel { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 0.6rem 1.2rem; margin: 0.4rem 0 2rem; }
+  .funnel .step { text-align: center; }
+  .funnel .n { font-size: 3.2rem; font-weight: 300; color: #fff; line-height: 1; }
+  .funnel .t { font-size: 0.95rem; color: #888; max-width: 13rem; }
+  .funnel .arrow { font-size: 1.8rem; color: #444; padding-top: 0.6rem; }
+  .finds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem 2.4rem; text-align: left; }
+  .find { border-left: 2px solid #333; padding: 0.2rem 0 0.2rem 1rem; }
+  .find .w { font-size: 1.1rem; color: #ddd; }
+  .find .f { font-size: 0.98rem; color: #5cdb95; }
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem 1.6rem; width: min(1200px, 100%); margin: 0.4rem 0 1.4rem; text-align: left; }
+  .stat { border-top: 1px solid #2a2a2a; padding-top: 0.6rem; }
+  .stat .n { font-size: 2rem; font-weight: 300; color: #fff; line-height: 1.15; }
+  .stat .n small { font-size: 1rem; color: #888; }
+  .stat .t { font-size: 0.92rem; color: #888; }
+  svg text { font-family: system-ui, sans-serif; }
+  .ax { fill: #8a8a8a; font-size: 12px; }
+  .lbl { fill: #9a9a9a; font-size: 13px; }
+  .lbl-s { fill: #ddd; font-size: 14px; }
+  .lbl-g { fill: #5cdb95; font-size: 14px; }
+  .halo { paint-order: stroke; stroke: #0a0a0a; stroke-width: 5px; stroke-linejoin: round; }
+  #tip { position: fixed; display: none; z-index: 200; pointer-events: none; background: #1b1b1b; border: 1px solid #3a3a3a;
+    border-radius: 6px; padding: 0.5rem 0.7rem; font-family: system-ui, sans-serif; font-size: 0.85rem; color: #ddd;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.5); max-width: 22rem; text-align: left; }
+  #tip .d { color: #888; margin-bottom: 0.2rem; }
+  @media (max-width: 900px) {
+    .slide { padding: 4.5rem 1.2rem 2.5rem; }
+    h1 { font-size: 3rem; } h2 { font-size: 2rem; }
+    .grid2, .finds, .cards { grid-template-columns: minmax(0, 1fr); }
+    .grid4, .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #slide-indicator { top: 1rem; left: 1.2rem; font-size: 0.8rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="slide" id="slide-0">
+  <h1>Advancements</h1>
+  <p class="subtitle">Architecture, build and tests &middot; December 2025 to December 2026</p>
+  <p class="sm" style="margin-top:2.5rem">Based on 572 of my merged changes in 30 repositories since December 2025.<br>Measured from build history, test reports, code analysis and the git history.</p>
+</div>
+
+<div class="slide" id="slide-1">
+  <span class="slide-number">01</span>
+  <h2>The trend turned</h2>
+  <p class="lede">Until spring 2026 the nightly test runs got slower almost every month, and the test code collected fixed waits. Since May both went the other way, while scenarios kept being added. A UK night, from the start of the build to the test result, went from over four hours to under two.</p>
+  <div class="stats wide">
+    <div class="stat"><div class="n">+4 <small>min a month</small></div><div class="t">UK test run, April 2024 to August 2025 (60 to 129 min)</div></div>
+    <div class="stat"><div class="n">&minus;8 <small>min a month</small></div><div class="t">UK test run, May to November 2026 (89 to 39 min)</div></div>
+    <div class="stat"><div class="n">255 &rarr; 105 <small>min</small></div><div class="t">UK build to test result, May to December 2026</div></div>
+    <div class="stat"><div class="n">16 &rarr; 2</div><div class="t">fixed waits in the test code, June to December 2026</div></div>
+  </div>
+  <div class="legend">
+    <span><i class="sw ln" style="border-color:#4f8fe8"></i>NL test run</span>
+    <span><i class="sw ln" style="border-color:#c99412"></i>UK test run</span>
+    <span><i class="sw ln dash" style="border-color:#4f8fe8"></i>NL build to test result</span>
+    <span><i class="sw ln dash" style="border-color:#c99412"></i>UK build to test result</span>
+    <span><i class="sw band" style="background:#1c1c1c;border:1px solid #333"></i>agentic coding in use</span>
+    <span><i class="sw band" style="background:#2a2414;border:1px solid #4a3d1a"></i>test work under way</span>
+  </div>
+  <div class="wide">
+    <div class="panel"><h3>Nightly run, median minutes per month</h3><div class="chart" id="c-trend"></div></div>
+    <div class="grid2" style="margin-top:0.6rem">
+      <div class="panel"><h3>Scenarios in the UI test suite</h3><div class="chart" id="c-trend-scen"></div></div>
+      <div class="panel"><h3>Fixed waits in the test code</h3><div class="chart" id="c-trend-waits"></div></div>
+    </div>
+  </div>
+  <p class="note">Solid lines are the QA job alone. Dashed lines run from the start of the nightly build to the end of the QA job, deploy included; for UK most of that gap is the database build. The NL drop in September 2025 came the night the unit tests and the UI tests started running side by side instead of one after the other. UK followed in steps in October and November. From December to April both crept up again. Build history goes back to spring 2024.</p>
+</div>
+
+<div class="slide" id="slide-2">
+  <span class="slide-number">02</span>
+  <p class="kicker">Architecture 1 of 4</p>
+  <h2>Fewer moving parts</h2>
+  <p class="lede">Less to run, less to configure, fewer ways for products to differ.</p>
+  <div class="wide cards">
+    <div class="card"><div class="where">calculator</div><h4>Web pages without an application server</h4>
+      <p>Tomcat, Jetty and the JSPs are gone. nginx serves the pages, routing, error pages and security headers, and each product sends only its own content policy. The page server no longer needs the database to start.</p>
+      <div class="viz" data-viz="pages"></div>
+      <p class="fact">18 changes &middot; net 950 lines fewer &middot; idea open since 2022</p></div>
+    <div class="card"><div class="where">monitor &middot; archive</div><h4>No inline scripts</h4>
+      <p>Runtime settings come from a file instead of a script in the page. A fresh nonce per request replaces 'unsafe-inline' in the content policy.</p>
+      <div class="viz" data-viz="inline"></div>
+      <p class="fact">3 changes in 2 apps</p></div>
+    <div class="card"><div class="where">calculator &middot; register &middot; file server</div><h4>One HTTP client</h4>
+      <p>The client built into Java replaces the default one. It retries a request when the other side has closed an idle connection, which ended sporadic server errors on import.</p>
+      <div class="viz" data-viz="http"></div>
+      <p class="fact">same fix in 3 services, the same day</p></div>
+    <div class="card"><div class="where">9 repositories</div><h4>Platform kept current</h4>
+      <p>Spring Boot 4, Jackson 3, GWT 2.13 with Java 17 in the browser code, Vite 8 and newer base images. Each upgrade is its own small step.</p>
+      <div class="viz" data-viz="platform"></div>
+      <p class="fact">17 changes</p></div>
+    <div class="card"><div class="where">calculator</div><h4>Product differences in configuration</h4>
+      <p>Theme checks spread through the code became app flags and configuration. UK-specific code moved to its own packages. Check is a build profile instead of a switch at runtime.</p>
+      <div class="viz" data-viz="theme"></div>
+      <p class="fact">6 changes</p></div>
+    <div class="card"><div class="where">archive</div><h4>Servers sized by what binds</h4>
+      <p>Each container takes a network slot, and the old instance type had three, however small the containers. A smaller type with shared slots does the same work.</p>
+      <div class="viz" data-viz="servers"></div>
+      <p class="fact">58% to 87% lower list price for the development servers</p></div>
+  </div>
+</div>
+
+<div class="slide" id="slide-3">
+  <span class="slide-number">03</span>
+  <p class="kicker">Architecture 2 of 4</p>
+  <h2>One model, one call</h2>
+  <p class="lede">Data keeps one shape from the server to the browser and the PDF.</p>
+  <div class="wide cards">
+    <div class="card"><div class="where">shared build plugin</div><h4>Generated parsers</h4>
+      <p>A build plugin writes the browser's JSON parsers from the server's Java classes, so both sides share one model. This year it learned immutable classes and records.</p>
+      <div class="viz" data-viz="gen"></div>
+      <p class="fact">9 changes &middot; built in-house since 2025</p></div>
+    <div class="card"><div class="where">calculator</div><h4>One call for the PDF</h4>
+      <p>The print page gets all its data from one call (pdfData) instead of collecting it piece by piece, and the response says when it is complete.</p>
+      <div class="viz" data-viz="pdf"></div>
+      <p class="fact">5 changes</p></div>
+    <div class="card"><div class="where">calculator</div><h4>Records instead of JavaScript overlays</h4>
+      <p>Hand-written browser types that mirrored server objects were replaced by the shared records and their generated parsers.</p>
+      <div class="viz" data-viz="ov"></div>
+      <p class="fact">3 changes &middot; net 840 lines fewer</p></div>
+    <div class="card"><div class="where">calculator</div><h4>Results fetched once</h4>
+      <p>Decision-framework results are fetched once per calculation, with at most one request at a time. Result summaries stay out of the reactive state, so very large results no longer crash the page.</p>
+      <div class="viz" data-viz="results"></div>
+      <p class="fact">5 changes</p></div>
+    <div class="card"><div class="where">calculator</div><h4>Errors that reach someone</h4>
+      <p>Browser errors go to the API and are counted, instead of to a separate logging servlet. Worker errors are no longer swallowed, the print page fails fast instead of hanging, and the database refuses to mark a calculation done too early.</p>
+      <div class="viz" data-viz="errors"></div>
+      <p class="fact">10 changes &middot; generated browser code about half the size</p></div>
+    <div class="card"><div class="where">archive</div><h4>One scenario model</h4>
+      <p>Older endpoints moved onto the scenarios model. The audit trail is derived from versioned rows instead of being written separately. Mock APIs are gone, and startup fails when a required address is missing.</p>
+      <div class="viz" data-viz="scen"></div>
+      <p class="fact">6 changes</p></div>
+  </div>
+</div>
+
+<div class="slide" id="slide-4">
+  <span class="slide-number">04</span>
+  <p class="kicker">Architecture 3 of 4</p>
+  <h2>A client that holds up</h2>
+  <p class="lede">The browser apps navigate, load and keep state in one predictable way.</p>
+  <div class="wide cards">
+    <div class="card"><div class="where">calculator &middot; monitor &middot; shared library</div><h4>Navigation that holds</h4>
+      <p>A page's data is resolved before the app navigates, so nothing races. Back and forward work through the editors, and the browser history stays in step. In the monitor the URL is the single source of truth.</p>
+      <div class="viz" data-viz="nav"></div>
+      <p class="fact">10 changes in 3 repositories</p></div>
+    <div class="card"><div class="where">calculator</div><h4>State as one value</h4>
+      <p>File upload state is one value instead of five flags checked in four places, which also fixed a flaky test. Layers and highlights reset when the calculation or situation switches.</p>
+      <div class="viz" data-viz="state"></div>
+      <p class="fact">6 changes</p></div>
+    <div class="card"><div class="where">shared library &middot; calculator</div><h4>The map resizes by observing</h4>
+      <p>A resize observer replaces a sequence that resized the map every few milliseconds and stalled the browser and the tests.</p>
+      <div class="viz" data-viz="resize"></div>
+      <p class="fact">2 changes &middot; net 94 lines fewer</p></div>
+    <div class="card"><div class="where">monitor &middot; archive</div><h4>Shared map components</h4>
+      <p>The map, layer panel, legend, receptor grid and nature-area layers live in one library that two apps use, instead of a copy in each. The second app built its map on it in days. The cost is one package to publish and version.</p>
+      <div class="viz" data-viz="map"></div>
+      <p class="fact">about 2,900 lines left the two apps</p></div>
+    <div class="card"><div class="where">calculator &middot; vue-gwt</div><h4>Faster start</h4>
+      <p>Each component factory is built once at startup instead of twice. Emission factors are stored once per year instead of repeated per key; parsing them was the largest part of startup.</p>
+      <div class="viz" data-viz="start"></div>
+      <p class="fact">validator set-ups at startup: 284 &rarr; 142</p></div>
+    <div class="card"><div class="where">archive</div><h4>A stricter, lighter front end</h4>
+      <p>Strict type checks in templates, one tool for linting and formatting, lodash removed, and compressed assets with cache headers.</p>
+      <div class="viz" data-viz="archfe"></div>
+      <p class="fact">12 changes</p></div>
+  </div>
+</div>
+
+<div class="slide" id="slide-5">
+  <span class="slide-number">05</span>
+  <p class="kicker">Architecture 4 of 4</p>
+  <h2>Build, checks and tooling</h2>
+  <p class="lede">One way to build, test and run, the same across repositories.</p>
+  <div class="wide cards">
+    <div class="card"><div class="where">calculator</div><h4>One compile for all browsers</h4>
+      <p>The browser code compiles one permutation for all browsers instead of one each, the rest in parallel, from the real module instead of a debug one.</p>
+      <div class="viz" data-viz="perm"></div>
+      <p class="fact">4 changes</p></div>
+    <div class="card"><div class="where">19 repositories</div><h4>Build settings in one place</h4>
+      <p>GWT and plugin versions are set once in the shared parent. CI images are pinned. Workflows run only in the main repositories, not in every fork.</p>
+      <div class="viz" data-viz="settings"></div>
+      <p class="fact">the fork fix alone: 19 repositories</p></div>
+    <div class="card"><div class="where">calculator &middot; database build</div><h4>Database build</h4>
+      <p>Checks run once per statement instead of once per row, keys are added after the load, and the database image builds beside the Java build.</p>
+      <div class="viz" data-viz="db"></div>
+      <p class="fact">UK build 153 &rarr; 63 min</p></div>
+    <div class="card"><div class="where">calculator &middot; monitor &middot; archive &middot; IMAER</div><h4>The same gates on every pull request</h4>
+      <p>Unit and integration tests run on every pull request, in random order in one JVM, which exposed test-order bugs that had hidden for years. The monitor also gates on import cycles and formatting.</p>
+      <div class="viz" data-viz="gates"></div>
+      <p class="fact">10 changes in 4 repositories</p></div>
+    <div class="card"><div class="where">calculator &middot; archive &middot; monitor &middot; register</div><h4>A local stack in one command</h4>
+      <p>One serve script per repository, the same shape everywhere, with a headless mode and settings shared across worktrees. A mock login for register, a plain proxy instead of a gateway in the monitor.</p>
+      <div class="viz" data-viz="local"></div>
+      <p class="fact">15 changes in 4 repositories</p></div>
+    <div class="card"><div class="where">calculator</div><h4>Dead weight removed</h4>
+      <p>Old performance tests nobody ran, unused properties, commands and scripts. The icon font is built from source instead of from a binary made with an outside tool.</p>
+      <div class="viz" data-viz="dead"></div>
+      <p class="fact">old performance tests alone: 20,300 lines</p></div>
+  </div>
+</div>
+
+<div class="slide" id="slide-6">
+  <span class="slide-number">06</span>
+  <h2>Faster nightlies, step by step</h2>
+  <p class="lede">From the start of the nightly build to the last test result, deploy included: May median against now.</p>
+  <div class="stats wide" id="c-chain"></div>
+  <div class="legend"><span><i class="sw" style="background:#6b6b6b"></i>before</span><span><i class="sw" style="background:#c99412"></i>after</span></div>
+  <div class="wide"><div class="chart" id="c-steps"></div></div>
+  <p class="note">Each step shows on the first nightly runs after one change, with nothing else in the pipeline changed in between. The sharding change broke two test runs and was fixed within a day.</p>
+</div>
+
+<div class="slide" id="slide-7">
+  <span class="slide-number">07</span>
+  <h2>More tests, no more flakes</h2>
+  <p class="lede">Checks that used to pass quietly were made strict, and the nightlies stayed red on purpose until a proper fix was agreed. Flaky one-off failures are nearly gone; what fails now repeats, so it is real.</p>
+  <div class="wide grid2">
+    <div class="panel"><h3>Failed tests per nightly run</h3>
+      <div class="legend" style="justify-content:flex-start"><span><i class="sw" style="background:#d0607e"></i>one-off</span><span><i class="sw" style="background:#c99412"></i>repeated next night or in another product</span></div>
+      <div class="chart" id="c-flaky"></div></div>
+    <div class="panel"><h3>Tests and NL test-run time, May = 100</h3><div class="chart" id="c-index"></div></div>
+  </div>
+  <p class="note">22 Oct to 15 Nov: left red while scenarios that need another product were moved to a daytime run. Every pull request now runs the unit and integration tests too, which made the check 5 minutes longer, on purpose.</p>
+</div>
+
+<div class="slide" id="slide-8">
+  <span class="slide-number">08</span>
+  <h2>Found by reading the logs</h2>
+  <p class="lede">Some problems only show up in build logs, test reports and application logs, not in the code.</p>
+  <h3>Why 500 test runs failed, July to November</h3>
+  <div class="funnel">
+    <div class="step"><div class="n">500</div><div class="t">test runs, every failure sorted by cause</div></div><div class="arrow">&rarr;</div>
+    <div class="step"><div class="n">54</div><div class="t">different causes</div></div><div class="arrow">&rarr;</div>
+    <div class="step"><div class="n">11</div><div class="t">were bugs in the product; the other 43 were in the tests or their environment</div></div><div class="arrow">&rarr;</div>
+    <div class="step"><div class="n">5</div><div class="t">of those 11 had no quick test, so only the nightly could catch them</div></div>
+  </div>
+  <h3>Found this way, and fixed</h3>
+  <div class="wide finds" style="margin-top:0.6rem">
+    <div class="find"><div class="w">Worker failures that ended as "completed" exports.</div><div class="f">Error handling fixed, tests added.</div></div>
+    <div class="find"><div class="w">Sporadic server errors on import: idle pooled connections closed by the storage service.</div><div class="f">One HTTP client; fixed in three services the same day.</div></div>
+    <div class="find"><div class="w">Test shards that reported green while running almost nothing.</div><div class="f">Each shard isolated; a crash now fails the run.</div></div>
+    <div class="find"><div class="w">A dependent environment that was down during test runs: the largest single cause of failures.</div><div class="f">Those scenarios no longer depend on it at night.</div></div>
+    <div class="find"><div class="w">Export tests timing out because their jobs queued behind other jobs.</div><div class="f">Shards rebalanced, recorded print data.</div></div>
+    <div class="find"><div class="w">Low-cost instances being reclaimed and stopping a worker in the middle of tests.</div><div class="f">That worker runs on regular instances.</div></div>
+  </div>
+</div>
+
+<div class="slide" id="slide-9">
+  <span class="slide-number">09</span>
+  <h2>How</h2>
+  <p class="big">Measure where the minutes go. Change one thing. Check the next night.</p>
+  <p class="med" style="margin-top:1.5rem">People own the code and the design. AI does the measuring, the log reading and the checking.</p>
+  <p class="sm" style="margin-top:2rem">The cost: more and larger pull requests to review. The median one waits 22 hours to merge, against 6 for the rest of the team.</p>
+  <p class="sm" style="margin-top:1.5rem;color:#555">Read on 2 December 2026. Times in UTC.</p>
+</div>
+
+<div id="slide-indicator"></div>
+<div id="tip"></div>
+
+<script>
+const D = {"day0":"2026-05-01","today":"2026-12-02","chain":[{"p":"NL","may":132,"mayN":21,"now":55,"nowN":4},{"p":"UK","may":255,"mayN":21,"now":105,"nowN":4},{"p":"NI","may":105,"mayN":21,"now":62,"nowN":4},{"p":"CHECK","may":58,"mayN":21,"now":40,"nowN":4}],"jobs":[{"p":"NL","k":"build","may":27.7,"now":14.8},{"p":"NL","k":"qa","may":98.7,"now":28.1},{"p":"UK","k":"build","may":159.9,"now":63.0},{"p":"UK","k":"qa","may":89.0,"now":28.9},{"p":"NI","k":"build","may":20.0,"now":8.1},{"p":"NI","k":"qa","may":80.0,"now":40.4},{"p":"CHECK","k":"build","may":27.2,"now":14.6},{"p":"CHECK","k":"qa","may":28.4,"now":15.1}],"nlqa":[{"m":"2026-05","min":98.7,"n":21},{"m":"2026-06","min":52.5,"n":22},{"m":"2026-07","min":50.0,"n":22},{"m":"2026-08","min":50.8,"n":21},{"m":"2026-09","min":49.5,"n":20},{"m":"2026-10","min":32.1,"n":21},{"m":"2026-11","min":30.6,"n":20},{"m":"2026-12","min":28.0,"n":2}],"prstats":{"self":{"merged":189,"ttm":22.2,"size":47,"open":22},"rest":{"merged":330,"ttm":5.5,"size":25.0,"open":9}},"tests":[{"d":"2026-05-01","junit":1296,"scen":554},{"d":"2026-06-01","junit":1323,"scen":554},{"d":"2026-07-01","junit":1326,"scen":556},{"d":"2026-08-01","junit":1332,"scen":563},{"d":"2026-09-01","junit":1366,"scen":570},{"d":"2026-10-01","junit":1417,"scen":578},{"d":"2026-11-01","junit":1424,"scen":597},{"d":"2026-12-02","junit":1450,"scen":603}],"flaky":[{"runs":436,"failed":1398,"repeated":751,"oneoff":647,"distinct":404,"rep_per_run":1.72,"one_per_run":1.48,"period":"May to Sep"},{"runs":56,"failed":41,"repeated":2,"oneoff":39,"distinct":36,"rep_per_run":0.04,"one_per_run":0.7,"period":"1 to 21 Oct"},{"runs":64,"failed":346,"repeated":344,"oneoff":2,"distinct":64,"rep_per_run":5.38,"one_per_run":0.03,"period":"22 Oct to 15 Nov"},{"runs":52,"failed":31,"repeated":28,"oneoff":3,"distinct":12,"rep_per_run":0.54,"one_per_run":0.06,"period":"16 Nov to 2 Dec"}],"trend":[{"m":"2024-04","nl":249.6,"nln":26,"uk":60.3,"ukn":7,"scen":348,"waits":5,"nlc":277.9,"nlcn":25,"ukc":195.6,"ukcn":7},{"m":"2024-05","nl":259.7,"nln":20,"uk":61.0,"ukn":18,"scen":378,"waits":6,"nlc":289.0,"nlcn":18,"ukc":200.9,"ukcn":17},{"m":"2024-06","nl":264.2,"nln":17,"uk":64.1,"ukn":16,"scen":414,"waits":6,"nlc":295.2,"nlcn":17,"ukc":240.0,"ukcn":16},{"m":"2024-07","nl":145.6,"nln":20,"uk":86.2,"ukn":19,"scen":427,"waits":6,"nlc":177.2,"nlcn":19,"ukc":262.4,"ukcn":19},{"m":"2024-08","nl":136.8,"nln":19,"uk":81.3,"ukn":18,"scen":450,"waits":6,"nlc":168.6,"nlcn":18,"ukc":259.6,"ukcn":18},{"m":"2024-09","nl":141.1,"nln":21,"uk":83.1,"ukn":20,"scen":455,"waits":7,"nlc":174.0,"nlcn":20,"ukc":261.6,"ukcn":20},{"m":"2024-10","nl":144.6,"nln":19,"uk":84.8,"ukn":21,"scen":461,"waits":7,"nlc":177.6,"nlcn":19,"ukc":263.2,"ukcn":21},{"m":"2024-11","nl":145.1,"nln":21,"uk":85.5,"ukn":20,"scen":467,"waits":7,"nlc":178.9,"nlcn":21,"ukc":263.5,"ukcn":20},{"m":"2024-12","nl":151.1,"nln":19,"uk":96.7,"ukn":20,"scen":477,"waits":7,"nlc":182.8,"nlcn":19,"ukc":283.9,"ukcn":20},{"m":"2025-01","nl":157.6,"nln":20,"uk":96.0,"ukn":18,"scen":477,"waits":7,"nlc":189.7,"nlcn":20,"ukc":286.0,"ukcn":18},{"m":"2025-02","nl":150.0,"nln":17,"uk":101.6,"ukn":18,"scen":486,"waits":7,"nlc":182.2,"nlcn":17,"ukc":296.9,"ukcn":18},{"m":"2025-03","nl":145.5,"nln":18,"uk":85.0,"ukn":16,"scen":488,"waits":7,"nlc":177.6,"nlcn":18,"ukc":278.1,"ukcn":16},{"m":"2025-04","nl":148.1,"nln":20,"uk":95.9,"ukn":16,"scen":492,"waits":7,"nlc":179.8,"nlcn":19,"ukc":281.9,"ukcn":16},{"m":"2025-05","nl":148.6,"nln":21,"uk":106.1,"ukn":21,"scen":499,"waits":8,"nlc":177.6,"nlcn":21,"ukc":283.4,"ukcn":21},{"m":"2025-06","nl":154.5,"nln":20,"uk":106.8,"ukn":21,"scen":513,"waits":10,"nlc":184.7,"nlcn":19,"ukc":288.4,"ukcn":21},{"m":"2025-07","nl":169.1,"nln":21,"uk":119.4,"ukn":22,"scen":515,"waits":14,"nlc":198.0,"nlcn":21,"ukc":300.4,"ukcn":22},{"m":"2025-08","nl":175.4,"nln":19,"uk":129.0,"ukn":19,"scen":527,"waits":14,"nlc":204.2,"nlcn":19,"ukc":308.4,"ukcn":19},{"m":"2025-09","nl":133.7,"nln":20,"uk":125.3,"ukn":18,"scen":527,"waits":13,"nlc":155.3,"nlcn":19,"ukc":306.1,"ukcn":18},{"m":"2025-10","nl":101.0,"nln":20,"uk":115.8,"ukn":18,"scen":531,"waits":13,"nlc":130.3,"nlcn":19,"ukc":294.4,"ukcn":18},{"m":"2025-11","nl":86.7,"nln":19,"uk":80.1,"ukn":18,"scen":533,"waits":14,"nlc":114.8,"nlcn":18,"ukc":251.4,"ukcn":18},{"m":"2025-12","nl":87.2,"nln":23,"uk":77.4,"ukn":23,"scen":534,"waits":14,"nlc":114.5,"nlcn":22,"ukc":245.8,"ukcn":23},{"m":"2026-01","nl":89.3,"nln":21,"uk":92.3,"ukn":21,"scen":534,"waits":14,"nlc":116.2,"nlcn":21,"ukc":260.5,"ukcn":21},{"m":"2026-02","nl":97.4,"nln":17,"uk":100.0,"ukn":18,"scen":534,"waits":14,"nlc":123.3,"nlcn":17,"ukc":270.2,"ukcn":18},{"m":"2026-03","nl":104.3,"nln":21,"uk":90.1,"ukn":21,"scen":546,"waits":15,"nlc":131.0,"nlcn":21,"ukc":260.6,"ukcn":21},{"m":"2026-04","nl":98.8,"nln":22,"uk":88.6,"ukn":21,"scen":554,"waits":15,"nlc":131.7,"nlcn":22,"ukc":260.4,"ukcn":21},{"m":"2026-05","nl":98.7,"nln":21,"uk":89.0,"ukn":21,"scen":554,"waits":16,"nlc":131.9,"nlcn":21,"ukc":254.9,"ukcn":21},{"m":"2026-06","nl":52.5,"nln":22,"uk":52.2,"ukn":22,"scen":554,"waits":16,"nlc":86.6,"nlcn":22,"ukc":215.9,"ukcn":22},{"m":"2026-07","nl":50.0,"nln":22,"uk":45.8,"ukn":23,"scen":556,"waits":16,"nlc":84.2,"nlcn":21,"ukc":212.7,"ukcn":23},{"m":"2026-08","nl":50.8,"nln":21,"uk":45.3,"ukn":21,"scen":563,"waits":10,"nlc":83.5,"nlcn":21,"ukc":209.0,"ukcn":21},{"m":"2026-09","nl":49.6,"nln":20,"uk":44.6,"ukn":20,"scen":570,"waits":10,"nlc":82.4,"nlcn":20,"ukc":209.9,"ukcn":20},{"m":"2026-10","nl":32.1,"nln":21,"uk":39.9,"ukn":21,"scen":578,"waits":4,"nlc":69.0,"nlcn":21,"ukc":210.4,"ukcn":21},{"m":"2026-11","nl":30.6,"nln":20,"uk":38.6,"ukn":20,"scen":597,"waits":4,"nlc":61.6,"nlcn":20,"ukc":140.9,"ukcn":20},{"m":"2026-12","nl":28.0,"nln":2,"uk":28.9,"ukn":2,"scen":603,"waits":2,"nlc":53.8,"nlcn":2,"ukc":105.5,"ukcn":2}],"arch":[{"m":"2025-12","pages":25,"theme":29,"gen":55,"ov":94},{"m":"2026-01","pages":25,"theme":9,"gen":55,"ov":94},{"m":"2026-02","pages":25,"theme":10,"gen":56,"ov":96},{"m":"2026-03","pages":25,"theme":10,"gen":56,"ov":96},{"m":"2026-04","pages":25,"theme":10,"gen":56,"ov":96},{"m":"2026-05","pages":25,"theme":10,"gen":78,"ov":96},{"m":"2026-06","pages":25,"theme":10,"gen":85,"ov":70},{"m":"2026-07","pages":25,"theme":10,"gen":84,"ov":70},{"m":"2026-08","pages":25,"theme":10,"gen":85,"ov":70},{"m":"2026-09","pages":31,"theme":10,"gen":85,"ov":71},{"m":"2026-10","pages":0,"theme":10,"gen":85,"ov":71},{"m":"2026-11","pages":0,"theme":10,"gen":85,"ov":71},{"m":"2026-12","pages":0,"theme":10,"gen":85,"ov":71}]};
+const NS = 'http://www.w3.org/2000/svg';
+const C = { nl: '#4f8fe8', uk: '#c99412', junit: '#4f8fe8', scen: '#3fae8a', flake: '#d0607e', before: '#6b6b6b', now: '#c99412', grid: '#1f1f1f', ref: '#555', line: '#bbb' };
+const BAND1 = '#151515', BAND2 = '#1f1b10';
+const DAY0 = Date.UTC(2026, 4, 1);
+const TODAY = 215;
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const dayOf = (iso) => Math.round((Date.parse(iso) - DAY0) / 864e5);
+const monName = (ym) => `${MON[+ym.slice(5, 7) - 1]} ${ym.slice(0, 4)}`;
+const shortDay = (d) => { const t = new Date(DAY0 + Math.floor(d) * 864e5); return `${t.getUTCDate()} ${MON[t.getUTCMonth()]}`; };
+const minus = (s) => String(s).replace(/^-/, '−');
+const fmt1 = (v) => (Math.round(v * 10) / 10).toLocaleString('en-GB');
+const fmt0 = (v) => Math.round(v).toLocaleString('en-GB');
+
+const STEPS = [
+  { c: 'Test sharding', j: 'UK test run', b: 89.3, a: 51.3 },
+  { c: 'Test sharding', j: 'NI test run, from the May median', b: 80.0, a: 38.6 },
+  { c: 'Test sharding, plus its fix', j: 'NL test run, from the May median', b: 98.7, a: 49.6 },
+  { c: 'Database load: one trigger per statement', j: 'UK build', b: 153.1, a: 88.6 },
+  { c: 'Database load: keys added after the load', j: 'UK build', b: 87.1, a: 63.0 },
+  { c: 'Test JVM reuse, same 2,482 tests', j: 'CHECK unit tests', b: 22.8, a: 15.3 },
+  { c: 'Same for the integration tests', j: 'CHECK unit tests', b: 15.5, a: 11.7 },
+  { c: 'Shard rebalance and a regression fix', j: 'UK test run', b: 40.9, a: 29.1 },
+];
+
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function txt(parent, x, y, s, cls, anchor) {
+  const t = el('text', { x, y, class: cls || 'ax', 'text-anchor': anchor || 'start' }, parent);
+  t.textContent = s;
+  return t;
+}
+function lin(d0, d1, r0, r1) { return (v) => r0 + ((v - d0) / (d1 - d0)) * (r1 - r0); }
+function niceMax(max, n) {
+  const raw = max / n, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p;
+  const step = (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
+  return { step, max: Math.ceil(max / step) * step };
+}
+function svgFor(box, h, label) {
+  box.replaceChildren();
+  const w = Math.max(240, box.clientWidth);
+  const s = el('svg', { width: w, height: h, viewBox: `0 0 ${w} ${h}`, role: 'img', 'aria-label': label }, box);
+  return [s, w];
+}
+function pathOf(pts, x, y) { return pts.map((q, i) => `${i ? 'L' : 'M'}${x(q[0]).toFixed(1)},${y(q[1]).toFixed(1)}`).join(''); }
+const tip = document.getElementById('tip');
+function showTip(html, ev) {
+  tip.innerHTML = html;
+  tip.style.display = 'block';
+  const r = tip.getBoundingClientRect();
+  let x = ev.clientX + 14, y = ev.clientY + 14;
+  if (x + r.width > innerWidth - 8) x = ev.clientX - r.width - 14;
+  if (y + r.height > innerHeight - 8) y = ev.clientY - r.height - 14;
+  tip.style.left = x + 'px';
+  tip.style.top = y + 'px';
+}
+function hideTip() { tip.style.display = 'none'; }
+function hit(parent, attrs, html) {
+  const r = el('rect', Object.assign({ fill: 'transparent' }, attrs), parent);
+  r.addEventListener('mousemove', (e) => showTip(html, e));
+  r.addEventListener('mouseleave', hideTip);
+}
+
+const T = D.trend, TI = (ym) => T.findIndex((r) => r.m === ym);
+function trendFrame(box, h, label, maxV, m) {
+  const [s, w] = svgFor(box, h, label);
+  const x = lin(-0.5, T.length - 0.5, m.l, w - m.r);
+  const nm = niceMax(maxV * 1.08, h > 200 ? 5 : 3), y = lin(0, nm.max, h - m.b, m.t);
+  el('rect', { x: x(TI('2025-12') - 0.5), y: m.t, width: x(TI('2026-05') - 0.5) - x(TI('2025-12') - 0.5), height: h - m.t - m.b, fill: BAND1 }, s);
+  el('rect', { x: x(TI('2026-05') - 0.5), y: m.t, width: x(T.length - 0.5) - x(TI('2026-05') - 0.5), height: h - m.t - m.b, fill: BAND2 }, s);
+  for (let v = 0; v <= nm.max + 1e-9; v += nm.step) {
+    el('line', { x1: m.l, x2: w - m.r, y1: y(v), y2: y(v), stroke: C.grid }, s);
+    txt(s, m.l - 6, y(v) + 4, fmt0(v), 'ax', 'end');
+  }
+  const every = w < 600 ? 6 : 3;
+  T.forEach((r, i) => {
+    const mo = +r.m.slice(5, 7);
+    if ((mo - 1) % every === 0) txt(s, x(i), h - 6, mo === 1 ? r.m.slice(0, 4) : MON[mo - 1], mo === 1 ? 'lbl-s' : 'ax', 'middle');
+  });
+  return [s, w, x, y];
+}
+function drawTrend() {
+  const box = document.getElementById('c-trend'), h = 330, m = { l: 40, r: 14, t: 30, b: 24 };
+  const [s, w, x, y] = trendFrame(box, h, 'Median minutes per month of the nightly NL and UK test runs, and from build start to test result, April 2024 to December 2026', Math.max(...T.map((r) => Math.max(r.nl || 0, r.uk || 0, r.nlc || 0, r.ukc || 0))), m);
+  const mk = [['2025-09', 'tests run side by side'], ['2025-12', 'agentic coding'], ['2026-05', 'test work starts']];
+  mk.forEach(([ym, l], i) => {
+    const xx = x(TI(ym) - (i ? 0.5 : 0));
+    el('line', { x1: xx, x2: xx, y1: m.t - 4, y2: h - m.b, stroke: C.ref, 'stroke-dasharray': '3 4' }, s);
+    if (w >= 600) txt(s, xx + (i === 0 ? -4 : 4), m.t - 10, l, 'ax', i === 0 ? 'end' : 'start');
+  });
+  [['nlc', 'nl'], ['ukc', 'uk']].forEach(([k, c]) => {
+    const pts = T.map((r, i) => [i, r[k], r[k + 'n']]).filter((q) => q[1] != null);
+    el('path', { d: pathOf(pts, x, y), fill: 'none', stroke: C[c], 'stroke-width': 2, 'stroke-dasharray': '6 4', 'stroke-linejoin': 'round', opacity: 0.9 }, s);
+    const full = pts.filter((q) => q[2] >= 5), a = pts[0], z = full[full.length - 1];
+    const pk = pts.reduce((p, q) => (q[1] > p[1] ? q : p));
+    const lab = [a, z].concat(pk !== a ? [pk] : []);
+    if (w >= 600) lab.forEach((q) => txt(s, x(q[0]), y(q[1]) - 9, fmt0(q[1]), 'lbl-s halo', 'middle'));
+  });
+  [['nl', 'NL'], ['uk', 'UK']].forEach(([k]) => {
+    const pts = T.map((r, i) => [i, r[k], r[k + 'n']]).filter((q) => q[1] != null);
+    el('path', { d: pathOf(pts, x, y), fill: 'none', stroke: C[k], 'stroke-width': 2, 'stroke-linejoin': 'round' }, s);
+    pts.forEach((q) => el('circle', q[2] < 5 ? { cx: x(q[0]), cy: y(q[1]), r: 3.5, fill: '#0a0a0a', stroke: C[k], 'stroke-width': 1.5 } : { cx: x(q[0]), cy: y(q[1]), r: 3, fill: C[k] }, s));
+  });
+  const cross = el('line', { y1: m.t, y2: h - m.b, stroke: '#777', visibility: 'hidden' }, s);
+  T.forEach((r, i) => {
+    const bw = x(1) - x(0);
+    const r2 = el('rect', { x: x(i) - bw / 2, y: m.t, width: bw, height: h - m.t - m.b, fill: 'transparent' }, s);
+    r2.addEventListener('mousemove', (e) => {
+      cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('visibility', 'visible');
+      const line = (k, l) => r[k] != null ? `${l}: ${fmt0(r[k])} min (${r[k + 'n']} nights)<br>` : '';
+      showTip(`<div class="d">${monName(r.m)}</div>${line('nlc', 'NL build to result')}${line('nl', 'NL test run')}${line('ukc', 'UK build to result')}${line('uk', 'UK test run')}${r.scen ? `UI scenarios: ${r.scen}<br>Fixed waits: ${r.waits}` : ''}`, e);
+    });
+    r2.addEventListener('mouseleave', () => { cross.setAttribute('visibility', 'hidden'); hideTip(); });
+  });
+}
+function drawTrendSmall(id, k, color, label) {
+  const box = document.getElementById(id), h = 150, m = { l: 40, r: 14, t: 14, b: 24 };
+  const pts = T.map((r, i) => [i, r[k]]).filter((q) => q[1] != null);
+  const [s, w, x, y] = trendFrame(box, h, label, Math.max(...pts.map((q) => q[1])), m);
+  el('path', { d: pathOf(pts, x, y), fill: 'none', stroke: color, 'stroke-width': 2, 'stroke-linejoin': 'round' }, s);
+  const last = pts[pts.length - 1];
+  el('circle', { cx: x(last[0]), cy: y(last[1]), r: 3.5, fill: color }, s);
+  pts.forEach((q) => hit(s, { x: x(q[0]) - (x(1) - x(0)) / 2, y: m.t, width: x(1) - x(0), height: h - m.t - m.b }, `<div class="d">${monName(T[q[0]].m)}, first of the month</div>${q[1]}`));
+}
+
+function drawChainTiles() {
+  const box = document.getElementById('c-chain');
+  box.innerHTML = D.chain.map((r) => `<div class="stat"><div class="n">${r.may} &rarr; ${r.now} <small>min</small></div><div class="t">${r.p}: <span class="good">${minus(r.now - r.may)} min (${minus(Math.round(((r.now - r.may) / r.may) * 100))}%)</span></div></div>`).join('');
+}
+
+function drawSteps() {
+  const box = document.getElementById('c-steps');
+  const rowH = 48, top = 8, bottom = 28, h = top + STEPS.length * rowH + bottom;
+  const [s, w] = svgFor(box, h, 'Minutes before and after each change that can be tied to one step');
+  const narrow = w < 760;
+  const left = narrow ? 10 : 330, right = narrow ? 90 : 150;
+  const x = lin(0, 160, left, w - right);
+  for (let v = 0; v <= 160; v += 40) {
+    el('line', { x1: x(v), x2: x(v), y1: top, y2: h - bottom, stroke: C.grid }, s);
+    txt(s, x(v), h - 8, v + (v === 160 ? ' min' : ''), 'ax', 'middle');
+  }
+  STEPS.forEach((r, i) => {
+    const yb = top + i * rowH;
+    const y = narrow ? yb + 36 : yb + rowH / 2 + 4;
+    if (narrow) {
+      txt(s, left, yb + 15, `${r.c} · ${r.j}`, 'lbl');
+    } else {
+      txt(s, left - 18, y - 3, r.c, 'lbl-s', 'end');
+      txt(s, left - 18, y + 14, r.j, 'lbl', 'end');
+    }
+    el('line', { x1: x(r.a), x2: x(r.b), y1: y, y2: y, stroke: '#3a3a3a', 'stroke-width': 3 }, s);
+    el('circle', { cx: x(r.b), cy: y, r: 6.5, fill: C.before, stroke: '#0a0a0a', 'stroke-width': 2 }, s);
+    el('circle', { cx: x(r.a), cy: y, r: 6.5, fill: C.now, stroke: '#0a0a0a', 'stroke-width': 2 }, s);
+    txt(s, x(r.b) + 11, y + 4, fmt1(r.b), 'lbl');
+    txt(s, x(r.a) - 11, y + 4, fmt1(r.a), 'lbl-s', 'end');
+    const dm = r.a - r.b;
+    txt(s, w - 8, y + 5, `${minus(fmt1(dm))} min`, 'lbl-g', 'end');
+    hit(s, { x: 0, y: yb, width: w, height: rowH },
+      `<div class="d">${r.c}</div>${r.j}<br>${fmt1(r.b)} → ${fmt1(r.a)} min (${Math.round((dm / r.b) * 100)}%)`);
+  });
+}
+
+function drawIndex() {
+  const box = document.getElementById('c-index');
+  const h = 300, m = { l: 40, r: 120, t: 14, b: 26 };
+  const [s, w] = svgFor(box, h, 'Index with May as 100: JUnit tests, UI test scenarios and NL test-run minutes');
+  const x = lin(0, TODAY, m.l, w - m.r), y = lin(0, 125, h - m.b, m.t);
+  [0, 25, 50, 75, 100, 125].forEach((v) => {
+    el('line', { x1: m.l, x2: w - m.r, y1: y(v), y2: y(v), stroke: v === 100 ? C.ref : C.grid, 'stroke-dasharray': v === 100 ? '4 4' : '' }, s);
+    txt(s, m.l - 6, y(v) + 4, v, 'ax', 'end');
+  });
+  [[0, 'May'], [61, 'Jul'], [123, 'Sep'], [184, 'Nov']].forEach(([d, l]) => txt(s, x(d), h - 8, l, 'ax', 'middle'));
+  const t0 = D.tests[0], q0 = D.nlqa[0].min;
+  const series = [
+    { k: 'junit', c: C.junit, l: 'JUnit tests', pts: D.tests.map((r) => [dayOf(r.d), (r.junit / t0.junit) * 100, r.junit]) },
+    { k: 'scen', c: C.scen, l: 'UI scenarios', pts: D.tests.map((r) => [dayOf(r.d), (r.scen / t0.scen) * 100, r.scen]) },
+    { k: 'qa', c: C.uk, l: 'NL test run', pts: D.nlqa.filter((r) => r.n >= 10).map((r) => [dayOf(r.m + '-15'), (r.min / q0) * 100, r.min]) },
+  ];
+  const ends = [];
+  series.forEach((se) => {
+    el('path', { d: pathOf(se.pts, x, y), fill: 'none', stroke: se.c, 'stroke-width': 2 }, s);
+    se.pts.forEach((q) => {
+      el('circle', { cx: x(q[0]), cy: y(q[1]), r: 4, fill: se.c, stroke: '#0a0a0a', 'stroke-width': 2 }, s);
+      hit(s, { x: x(q[0]) - 9, y: y(q[1]) - 9, width: 18, height: 18 },
+        `<div class="d">${se.l}, ${shortDay(q[0])}</div>${se.k === 'qa' ? fmt1(q[2]) + ' min (month median)' : q[2].toLocaleString('en-GB')}<br>index ${Math.round(q[1])}`);
+    });
+    const last = se.pts[se.pts.length - 1];
+    ends.push({ y: y(last[1]), se, v: Math.round(last[1]) });
+  });
+  ends.sort((a, b) => a.y - b.y);
+  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 16) ends[i].y = ends[i - 1].y + 16;
+  ends.forEach((e) => txt(s, w - m.r + 10, e.y + 4, `${e.se.l} ${e.v}`, 'lbl-s'));
+}
+
+function drawFlaky() {
+  const box = document.getElementById('c-flaky');
+  const rows = D.flaky, h = 270, m = { l: 34, r: 6, t: 34, b: 60 };
+  const [s, w] = svgFor(box, h, 'Failed tests per nightly run per period, split into one-off and repeated failures');
+  const nm = niceMax(Math.max(...rows.map((r) => r.one_per_run + r.rep_per_run)) * 1.1, 3);
+  const y = lin(0, nm.max, h - m.b, m.t), bw = (w - m.l - m.r) / rows.length, b = Math.min(70, bw * 0.5);
+  for (let v = 0; v <= nm.max + 1e-9; v += nm.step) {
+    el('line', { x1: m.l, x2: w - m.r, y1: y(v), y2: y(v), stroke: C.grid }, s);
+    txt(s, m.l - 6, y(v) + 4, fmt1(v), 'ax', 'end');
+  }
+  rows.forEach((r, i) => {
+    const cx = m.l + i * bw + bw / 2, x0 = cx - b / 2;
+    const y1 = y(r.one_per_run), y2 = y(r.one_per_run + r.rep_per_run);
+    if (r.one_per_run > 0) el('rect', { x: x0, y: y1, width: b, height: y(0) - y1, fill: C.flake }, s);
+    if (r.rep_per_run > 0) el('rect', { x: x0, y: y2, width: b, height: Math.max(0, y1 - y2 - 2), fill: C.now }, s);
+    txt(s, cx, y2 - 18, `${fmt1(r.one_per_run + r.rep_per_run)}`, 'lbl-s', 'middle');
+    txt(s, cx, y2 - 4, `${Math.round((r.oneoff / Math.max(1, r.failed)) * 100)}% one-off`, 'ax', 'middle');
+    const p = r.period.split(' to ');
+    txt(s, cx, h - 40, p[0] + (p[1] ? ' to' : ''), 'lbl-s', 'middle');
+    if (p[1]) txt(s, cx, h - 24, p[1], 'lbl-s', 'middle');
+    txt(s, cx, h - 8, `${r.runs} runs`, 'ax', 'middle');
+    hit(s, { x: cx - bw / 2, y: m.t, width: bw, height: h - m.t - m.b },
+      `<div class="d">${r.period}, ${r.runs} nightly runs</div>${r.failed} failed tests, ${r.distinct} different<br>One-off: ${r.oneoff}<br>Repeated: ${r.repeated}`);
+  });
+}
+
+const VZ = {
+  pages: { t: 'line', k: 'pages', cap: 'JSP pages and servlets in the calculator' },
+  inline: { t: 'chips', old: ['script in the page', "'unsafe-inline'"], now: ['settings file', 'nonce per request'] },
+  http: { t: 'chips', old: ['default client', 'errors on closed connections'], now: ["Java's own client", 'retries a closed connection'] },
+  platform: { t: 'ver', v: [['Spring Boot', '3', '4'], ['Jackson', '2', '3'], ['Java in the browser', '11', '17'], ['Vite', '7', '8']] },
+  theme: { t: 'line', k: 'theme', cap: 'theme checks in the browser code' },
+  servers: { t: 'bars', cap: 'list price per hour, development servers', unit: '%', rows: [['old type', 100], ['new type', 42], ['shared slots', 13]] },
+  gen: { t: 'line', k: 'gen', cap: 'parsers written by the build plugin', up: true },
+  pdf: { t: 'chips', old: ['data piece by piece', 'no end signal'], now: ['one call', 'says when complete'] },
+  ov: { t: 'line', k: 'ov', cap: 'hand-written JavaScript overlay types' },
+  results: { t: 'chips', old: ['fetched more than once', 'large results in reactive state'], now: ['once per calculation', 'one request at a time'] },
+  errors: { t: 'chips', old: ['logging servlet', 'swallowed errors', 'print page hangs'], now: ['to the API, counted', 'fails fast'] },
+  scen: { t: 'chips', old: ['older endpoints', 'audit written apart', 'mock APIs'], now: ['scenarios model', 'audit from versioned rows'] },
+  nav: { t: 'chips', old: ['navigate, then load'], now: ['load, then navigate', 'URL as the source of truth'] },
+  state: { t: 'dots', a: 5, al: '5 flags in 4 places', b: 1, bl: '1 value' },
+  resize: { t: 'ticks', a: 'every few ms', b: 'on a change' },
+  map: { t: 'dots', a: 2, al: 'a copy in each app', b: 1, bl: '1 shared library' },
+  start: { t: 'bars', cap: 'validator set-ups at startup', rows: [['before', 284], ['now', 142]] },
+  archfe: { t: 'chips', old: ['ESLint + Prettier', 'lodash'], now: ['one tool', 'compressed, cached assets'] },
+  perm: { t: 'dots', a: 4, al: '4 permutations', b: 2, bl: '2, one per language' },
+  settings: { t: 'chips', old: ['versions per repository', 'workflows in every fork'], now: ['versions in the shared parent', 'pinned CI images'] },
+  db: { t: 'bars', cap: 'UK nightly build, minutes', rows: [['before', 153], ['per statement', 89], ['keys after load', 63]] },
+  gates: { t: 'chips', old: ['part of the tests per pull request'], now: ['unit + integration tests', 'random order, one JVM'] },
+  local: { t: 'chips', old: ['a different way per repository'], now: ['one serve script', 'headless mode'] },
+  dead: { t: 'bars', cap: 'old performance tests, lines', rows: [['before', 20300], ['now', 0]] },
+};
+const GOOD = '#3fae8a', OLD = '#6b6b6b';
+function vzLine(box, v, w) {
+  const A = D.arch, h = 80, l = 30, r = w - 34, top = 24, bot = 60;
+  const s = el('svg', { width: w, height: h, role: 'img', 'aria-label': v.cap }, box);
+  const vals = A.map((q) => q[v.k]), mx = Math.max(...vals), mn = Math.min(...vals);
+  const x = lin(0, A.length - 1, l, r), y = lin(0, mx || 1, bot, top);
+  txt(s, 0, 11, v.cap, 'ax');
+  el('line', { x1: l, x2: r, y1: bot, y2: bot, stroke: '#262626' }, s);
+  el('path', { d: pathOf(vals.map((q, i) => [i, q]), x, y), fill: 'none', stroke: '#bbb', 'stroke-width': 2, 'stroke-linejoin': 'round' }, s);
+  const z = vals.length - 1;
+  el('circle', { cx: x(0), cy: y(vals[0]), r: 3, fill: OLD }, s);
+  el('circle', { cx: x(z), cy: y(vals[z]), r: 3.5, fill: GOOD }, s);
+  txt(s, x(0) - 6, y(vals[0]) + 4, String(vals[0]), 'lbl', 'end');
+  txt(s, x(z) + 6, y(vals[z]) + 4, String(vals[z]), 'lbl-g', 'start');
+  txt(s, l, h - 2, 'Dec 2025', 'ax', 'start');
+  txt(s, r, h - 2, 'Dec 2026', 'ax', 'end');
+  const bw = (r - l) / (A.length - 1);
+  A.forEach((q, i) => hit(s, { x: x(i) - bw / 2, y: top - 4, width: bw, height: bot - top + 8 }, `<div class="d">${MON[+q.m.slice(5) - 1]} ${q.m.slice(0, 4)}</div>${v.cap}: ${q[v.k]}`));
+}
+function vzBars(box, v, w) {
+  const rh = 16, h = 18 + v.rows.length * rh, lw = 96, vw = 52;
+  const s = el('svg', { width: w, height: h, role: 'img', 'aria-label': v.cap }, box);
+  txt(s, 0, 11, v.cap, 'ax');
+  const mx = Math.max(...v.rows.map((q) => q[1])), x = lin(0, mx, lw, w - vw);
+  v.rows.forEach(([lab, val], i) => {
+    const yy = 18 + i * rh, last = i === v.rows.length - 1, c = i === 0 ? OLD : (last ? GOOD : '#2f6b57');
+    txt(s, lw - 8, yy + 10, lab, 'ax', 'end');
+    el('rect', { x: lw, y: yy + 2, width: Math.max(val ? 3 : 0, x(val) - lw), height: 10, rx: 2, fill: c }, s);
+    txt(s, Math.max(lw, x(val)) + 6, yy + 11, val.toLocaleString('en-US') + (v.unit || ''), last ? 'lbl-g' : 'lbl', 'start');
+  });
+}
+function vzDots(box, v, w) {
+  const h = 46, gap = Math.min(10, (w * 0.55) / Math.max(v.a, 1)), rr = Math.min(4, gap / 2.4);
+  const s = el('svg', { width: w, height: h, role: 'img', 'aria-label': `${v.al} to ${v.bl}` }, box);
+  for (let i = 0; i < v.a; i++) el('circle', { cx: rr + 1 + i * gap, cy: 12, r: rr, fill: OLD }, s);
+  const ax = rr + 1 + (v.a - 1) * gap + 14;
+  txt(s, ax, 17, '→', 'lbl', 'start');
+  const bx = ax + 24;
+  for (let i = 0; i < v.b; i++) el('circle', { cx: bx + i * 10, cy: 12, r: 4, fill: GOOD }, s);
+  txt(s, 0, 38, v.al, 'ax', 'start');
+  txt(s, Math.max(bx - 4, w * 0.5), 38, v.bl, 'lbl-g', 'start');
+}
+function vzTicks(box, v, w) {
+  const h = 40, l = 50;
+  const s = el('svg', { width: w, height: h, role: 'img', 'aria-label': `map resized ${v.a}, now ${v.b}` }, box);
+  txt(s, l - 8, 13, 'before', 'ax', 'end'); txt(s, l - 8, 33, 'now', 'ax', 'end');
+  const span = w * 0.55;
+  for (let i = 0; i < 34; i++) el('line', { x1: l + i * span / 33, x2: l + i * span / 33, y1: 4, y2: 16, stroke: OLD, 'stroke-width': 1.5 }, s);
+  el('line', { x1: l + span / 2, x2: l + span / 2, y1: 24, y2: 36, stroke: GOOD, 'stroke-width': 2.5 }, s);
+  txt(s, l + span + 8, 14, v.a, 'ax', 'start');
+  txt(s, l + span + 8, 34, v.b, 'lbl-g', 'start');
+}
+function vzChips(box, v) {
+  const row = (k, items, cls) => {
+    const d = document.createElement('div'); d.className = 'chips row';
+    const lab = document.createElement('span'); lab.className = 'k'; lab.textContent = k; d.appendChild(lab);
+    const g = document.createElement('div'); d.appendChild(g);
+    items.forEach((it) => { const c = document.createElement('span'); c.className = 'ch ' + cls; c.textContent = it; g.appendChild(c); });
+    box.appendChild(d);
+  };
+  row('was', v.old, 'old'); row('now', v.now, 'new');
+}
+function vzVer(box, v) {
+  const d = document.createElement('div'); d.className = 'chips';
+  v.v.forEach(([n, a, b]) => {
+    const c = document.createElement('span'); c.className = 'ch ver';
+    c.append(n + ' '); const o = document.createElement('s'); o.textContent = a; c.appendChild(o); c.append('→ ' + b);
+    d.appendChild(c);
+  });
+  box.appendChild(d);
+}
+function drawViz() {
+  document.querySelectorAll('.viz').forEach((box) => {
+    const v = VZ[box.dataset.viz];
+    box.replaceChildren();
+    const w = Math.max(220, box.clientWidth);
+    ({ line: vzLine, bars: vzBars, dots: vzDots, ticks: vzTicks, chips: vzChips, ver: vzVer })[v.t](box, v, w);
+  });
+}
+function drawAll() {
+  hideTip();
+  drawViz();
+  drawTrend();
+  drawTrendSmall('c-trend-scen', 'scen', C.scen, 'Scenarios in the UI test suite per month');
+  drawTrendSmall('c-trend-waits', 'waits', C.line, 'Fixed waits in the UI test code per month');
+  drawChainTiles();
+  drawSteps();
+  drawFlaky();
+  drawIndex();
+}
+drawAll();
+let rt;
+addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(drawAll, 150); });
+
+(function () {
+  const slides = document.querySelectorAll('.slide');
+  const indicator = document.getElementById('slide-indicator');
+  const labels = Array.from(slides, (_, i) => (i === 0 ? 'title' : String(i)));
+  function current() {
+    const yy = scrollY + innerHeight / 2;
+    for (let i = slides.length - 1; i >= 0; i--) if (yy >= slides[i].offsetTop) return i;
+    return 0;
+  }
+  function update() {
+    const c = current();
+    indicator.innerHTML = labels.map((l, i) => `<a href="#slide-${i}" class="${i === c ? 'current' : ''}">${l}</a>`).join(' &middot; ');
+  }
+  document.addEventListener('keydown', (e) => {
+    const n = parseInt(e.key, 10);
+    if (!isNaN(n) && n < slides.length) { slides[n].scrollIntoView({ behavior: 'smooth' }); return; }
+    const c = current();
+    if (['ArrowDown', 'ArrowRight', ' ', 'PageDown'].includes(e.key)) { e.preventDefault(); if (c < slides.length - 1) slides[c + 1].scrollIntoView({ behavior: 'smooth' }); }
+    if (['ArrowUp', 'ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); if (c > 0) slides[c - 1].scrollIntoView({ behavior: 'smooth' }); }
+  });
+  addEventListener('scroll', update);
+  update();
+})();
+</script>
+</body>
+</html>
