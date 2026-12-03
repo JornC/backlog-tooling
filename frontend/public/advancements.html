@@ -66,6 +66,9 @@
   .find { border-left: 2px solid #333; padding: 0.2rem 0 0.2rem 1rem; }
   .find .w { font-size: 1.1rem; color: #ddd; }
   .find .f { font-size: 0.98rem; color: #5cdb95; }
+  .find .d { font-size: 0.98rem; color: #999; margin-top: 0.15rem; }
+  .how .find { border-left-color: #3fae8a; }
+  .how .find .w { font-size: 1.25rem; }
   .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem 1.6rem; width: min(1200px, 100%); margin: 0.4rem 0 1.4rem; text-align: left; }
   .stat { border-top: 1px solid #2a2a2a; padding-top: 0.6rem; }
   .stat .n { font-size: 2rem; font-weight: 300; color: #fff; line-height: 1.15; }
@@ -305,9 +308,15 @@
 
 <div class="slide" id="slide-9">
   <span class="slide-number">09</span>
-  <h2>How</h2>
-  <p class="big">Measure where the minutes go. Change one thing. Check the next night.</p>
-  <p class="med" style="margin-top:1.5rem">People own the code and the design. AI does the measuring, the log reading and the checking.</p>
+  <p class="kicker">How</p>
+  <h2>Deliberate, careful use of LLMs</h2>
+  <p class="lede">The simplifications on these slides are not a side effect. They come from using LLMs on purpose, with people in charge of every decision.</p>
+  <div class="wide finds how">
+    <div class="find"><div class="w">People own the design</div><div class="d">A person decides what to build and what to remove, and reviews every change. The LLM does the legwork.</div></div>
+    <div class="find"><div class="w">Measure before changing</div><div class="d">Timings, logs and test reports show where the time and the complexity go. The LLM does the bulk reading; a person picks what to act on.</div></div>
+    <div class="find"><div class="w">Fewer parts, not more</div><div class="d">The aim is to delete: one way to do a thing, only the main path, no fallbacks that hide bugs.</div></div>
+    <div class="find"><div class="w">Prove each step</div><div class="d">Small pull requests, stacked when they build on each other. Each is checked against the next night's run or a side-by-side build.</div></div>
+  </div>
   <p class="sm" style="margin-top:2rem">The cost: more and larger pull requests to review. The median one waits 22 hours to merge, against 6 for the rest of the team.</p>
   <p class="sm" style="margin-top:1.5rem;color:#555">Read on 2 December 2026. Times in UTC.</p>
 </div>
